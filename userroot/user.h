@@ -2,6 +2,10 @@
 #include "file.h"
 #include "tty.h"
 
+#define stdin   0
+#define stdout  1
+#define stderr  2
+
 // === SYSCALLS (usys.s) ===
 int fork(void);
 int write(int fd, const void *buffer, int n);

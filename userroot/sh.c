@@ -6,7 +6,7 @@
 #define BIN "/"
 #define NARGS 15
 struct cmd {
-    int argc; // does not include first argument (exe name)
+    int argc; // does not include first argument (executable name)
     char *out; // stdout redirection
     char *in; // stdin redirection
     char *command[1+NARGS+1]; // (path) (args) (NULL)
@@ -89,7 +89,7 @@ int main(void) {
 
             // Input redirection
             if (strcmp(cur, "<") == 0) {
-                if (next == NULL) {
+                if (next == NULL || *next == '\0') {
                     printf("error: expected file after <\n");
                     run = 0;
                     break;
@@ -109,7 +109,7 @@ int main(void) {
 
             // Output redirection
             if (strcmp(cur, ">") == 0) {
-                if (next == NULL) {
+                if (next == NULL || *next == '\0') {
                     printf("error: expected file after >\n");
                     run = 0;
                     break;
@@ -124,7 +124,7 @@ int main(void) {
                 command.out = cur;
                 redirect_out = 0;
                 cur = next;
-                // continue;
+                continue;
             }
 
             // Normal argument
@@ -142,14 +142,7 @@ int main(void) {
             cur = next;
         }
 
-        // // 3. Execute
-        // if (command.in != NULL) {
-        //     printf("< %s\n\r", command.in);
-        // }
-        // if (command.out != NULL) {
-        //     printf("> %s\n\r", command.out);
-        // }
-
+        // 3. Execute
         if (run) cmdexec(&command);
     }
 }
@@ -217,6 +210,16 @@ unsigned int cmdexec(struct cmd *cmd) {
 
     int pid = fork();
     if (pid == 0) {
+        // In case of redirection, close file descriptors and reopen as file
+        if (cmd->out) {
+            close(stdout);
+            open(cmd->out, O_CREAT | O_WRONLY);
+        }
+        if (cmd->in) {
+            close(stdin);
+            open(cmd->in, O_RDONLY);
+        }
+
         exec(path, cmd->command);
         exit(1);
         return 0;
