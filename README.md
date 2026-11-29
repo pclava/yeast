@@ -5,7 +5,7 @@ yeast (all lowercase – this is important) is a small kernel built to run on my
 
 I am building yeast as an accompaniment to my Operating Systems course, and as such the project is constantly being built on top of itself.
 
-yeast will _not_ run on the most recent release of MIPSEmulator. Be patient!
+To run yeast on MIPSEmulator, make sure to use the `emu-kernel` version/branch.
 
 There is some documentation and general OS discussion in the Wiki section of this repo. It is cursed to perpetual incompletion, so write to me if you would like anything explained.
 # Building
