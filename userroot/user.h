@@ -50,6 +50,7 @@ void free(void *);
 // === kernel stuff ===
 #define KERNEL_NAME "yeast"
 #define KERNEL_VERS "0.4.0"
+#define KERNEL_MSG "(" ANSI_COLOR_YELLOW KERNEL_NAME ANSI_COLOR_RESET ") "
 
 // === ANSI and VGA ===
 #define ANSI_COLOR_BLACK            "\x1b[30m"

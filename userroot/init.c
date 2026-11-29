@@ -14,7 +14,7 @@ int main(void) {
     // printf("init: terminal opened\n");
 
     while (1) {
-        printf("init: starting sh\n\r");
+        printf(KERNEL_MSG "init: starting sh\n\r");
         int shpid = fork();
         if (shpid < 0) {
             printf("no fork :(\n\r");
