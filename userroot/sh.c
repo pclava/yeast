@@ -141,11 +141,14 @@ unsigned int cmdexec(struct cmd *cmd) {
         // In case of redirection, close file descriptors and reopen as file
         if (cmd->out) {
             close(stdout);
-            open(cmd->out, O_CREAT | O_WRONLY);
+            open(cmd->out, O_CREAT | O_WRONLY | O_TRUNC);
         }
         if (cmd->in) {
             close(stdin);
-            open(cmd->in, O_RDONLY);
+            if (open(cmd->in, O_RDONLY) == -1) {
+                printf("sh: file %s could not be opened\n", cmd->in);
+                exit(1);
+            }
         }
 
         exec(path, cmd->command);

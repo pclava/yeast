@@ -32,7 +32,7 @@ int main(void) {
 
             // Restart shell
             if (child == shpid) {
-                printf("init: sh closed with code %u, restarting\n\r", status);
+                printf(KERNEL_MSG "init: sh closed with code %u, restarting\n\r", status);
                 break;
             }
 
