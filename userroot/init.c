@@ -17,7 +17,7 @@ int main(void) {
         printf(KERNEL_MSG "init: starting sh\n\r");
         int shpid = fork();
         if (shpid < 0) {
-            printf("no fork :(\n\r");
+            fprintf(stderr, "init: no fork :(\n\r");
             exit(1); // i've never tested what happens if there are no processes but i think its ok
         }
         if (shpid == 0) {

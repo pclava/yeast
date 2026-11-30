@@ -72,6 +72,7 @@ usrc_s=(
   "$usr/cat.s"
   "$usr/mkdir.s"
   "$usr/echo.s"
+  "$usr/rm.s"
 )
 usrc_o=()
 for file in "${usrc_s[@]}"; do

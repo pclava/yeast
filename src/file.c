@@ -88,6 +88,9 @@ int filewrite(fileptr fp, void *addr, size_t size) {
 
     if (fp->type == FD_INODE) {
         ilock(fp->ip);
+        if (fp->append) {
+            fp->offset = fp->ip->d.size;
+        }
         uint32_t ret = writei(fp->ip, addr, fp->offset,size);
         if (ret > 0) fp->offset += ret;
         iunlock(fp->ip);

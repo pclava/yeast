@@ -2,7 +2,7 @@
 
 int main(int argc, char **argv) {
     if (argc < 2) {
-        printf("Usage: echo arg1 ...\n");
+        fprintf(stderr, "Usage: echo arg1 ...\n");
         return 1;
     }
 

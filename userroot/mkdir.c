@@ -2,12 +2,12 @@
 
 int main(int argc, char *argv[]) {
     if (argc != 2) {
-        printf("usage: mkdir <dir>\n");
+        fprintf(stderr, "usage: mkdir <dir>\n");
         return 1;
     }
 
     if (mkdir(argv[1]) == -1) {
-        printf("mkdir failed\n");
+        fprintf(stderr, "mkdir failed\n");
         return 1;
     }
 

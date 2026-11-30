@@ -13,23 +13,23 @@ int main(int argc, char *argv[]) {
         path = argv[1];
     }
     else {
-        printf("Usage: ls file\n\r");
+        fprintf(stderr, "Usage: ls file\n\r");
         return 1;
     }
 
     int fd = open(path, O_RDONLY);
     if (fd == -1) {
-        printf("ls: path %s not found\n\r", argv[1]);
+        fprintf(stderr, "ls: path %s not found\n\r", argv[1]);
         return 1;
     }
 
     struct stat st;
     if (fstat(fd, &st) == -1) {
-        printf("ls: could not read file\n\r");
+        fprintf(stderr, "ls: could not read file\n\r");
         return 1;
     }
     if (st.type != F_DIRECTORY) {
-        printf("ls: %s is not a directory\n\r", path);
+        fprintf(stderr, "ls: %s is not a directory\n\r", path);
         return 1;
     }
 

@@ -30,6 +30,9 @@
 #define O_WRONLY    0b00000100
 #define O_RDWR      0b00001000
 #define O_TRUNC     0b00010000
+#define O_APPEND    0b00100000
+
+#define IS_FLAG(mode, flag) (((mode) & (flag)) == (flag))
 
 enum fd_type {
     FD_NONE,
@@ -43,6 +46,7 @@ struct file {
     uint32_t references;
     char readable;
     char writable;
+    char append;
     unsigned short major;
 
     uint32_t offset; // file pointer (where in inode we are reading/writing)

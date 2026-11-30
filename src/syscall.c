@@ -316,8 +316,9 @@ static uint32_t sys_open(void) {
         fp->type = FD_INODE;
         fp->offset = 0;
     }
-    fp->readable = (char) ((mode & O_RDWR) || ((mode & O_RDONLY) && !(mode & O_WRONLY)));
-    fp->writable = (char) ((mode & O_RDWR) || ((mode & O_WRONLY) && !(mode & O_RDONLY)));
+    fp->readable = (char) (IS_FLAG(mode, O_RDWR) || (IS_FLAG(mode, O_RDONLY) && !IS_FLAG(mode, O_WRONLY)));
+    fp->writable = (char) (IS_FLAG(mode, O_RDWR) || (IS_FLAG(mode, O_WRONLY) && !IS_FLAG(mode, O_RDONLY)));
+    fp->append = (char) IS_FLAG(mode, O_APPEND);
     fp->ip = ip;
 
     if (mode & O_TRUNC && ip->d.type == F_FILE) {

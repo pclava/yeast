@@ -8,6 +8,7 @@
 struct cmd {
     int argc; // does not include first argument (executable name)
     char *out; // stdout redirection
+    int append; // append or overwrite
     char *in; // stdin redirection
     char *command[1+NARGS+1]; // (path) (args) (NULL)
 };
@@ -141,12 +142,16 @@ unsigned int cmdexec(struct cmd *cmd) {
         // In case of redirection, close file descriptors and reopen as file
         if (cmd->out) {
             close(stdout);
-            open(cmd->out, O_CREAT | O_WRONLY | O_TRUNC);
+            if (cmd->append) {
+                open(cmd->out, O_CREAT | O_WRONLY | O_APPEND);
+            } else {
+                open(cmd->out, O_CREAT | O_WRONLY | O_TRUNC);
+            }
         }
         if (cmd->in) {
             close(stdin);
             if (open(cmd->in, O_RDONLY) == -1) {
-                printf("sh: file %s could not be opened\n", cmd->in);
+                fprintf(stderr, "sh: file %s could not be opened\n", cmd->in);
                 exit(1);
             }
         }
@@ -182,7 +187,7 @@ char *p_path(char *st, char **cont) {
     int ok = p_refuse(*st, special);
     p_lexeme(st, cont);
     if (!ok) {
-        printf("sh: could not parse path %s\n", st);
+        fprintf(stderr, "sh: could not parse path %s\n", st);
         P_FAIL;
     }
     return st;
@@ -225,11 +230,19 @@ int p_arg(char *st, char **cont, struct cmd *cmd) {
         char *v = p_path(*cont, cont);
         if (P_DIDFAIL(v)) return 0;
         cmd->out = v;
+        cmd->append = 0;
+        return 1;
+    }
+    if (strcmp(st, ">>") == 0) {
+        char *v = p_path(*cont, cont);
+        if (P_DIDFAIL(v)) return 0;
+        cmd->out = v;
+        cmd->append = 1;
         return 1;
     }
 
     if (cmd->argc > NARGS) {
-        printf("too many arguments, aborting\n");
+        fprintf(stderr, "sh: too many arguments, aborting\n");
         return 0;
     }
 
