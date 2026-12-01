@@ -5,6 +5,7 @@
 #include "lock.h"
 #include "memlayout.h"
 #include "file.h"
+#include "printk.h"
 #include "proc.h"
 #include "string.h"
 
@@ -78,7 +79,18 @@ int term_read(char *dst, size_t n) {
 
         const char c = cons.buf[cons.r++ % INPUT_BUF_SIZE]; // Read char and increment read ptr
 
-        *dst++ = c;
+        // EOF
+        if (c == C('D')) {
+            // If we've already read some bytes,
+            // Save the EOF for the next read
+            // The next read will see the EOF as its first byte and immediately return 0
+            if (n < target) {
+                cons.r--;
+            }
+            break;
+        }
+
+        *dst = c;
 
         dst++;
         --n;
@@ -157,14 +169,10 @@ void term_intr(uint8_t c) {
                 // Store in buffer
                 cons.buf[cons.e++ % INPUT_BUF_SIZE] = (char) c;
 
-                if (c == '\n' && echo) term_putchar('\r'); // Also send carriage return
-
                 // If newline or no more buffer space, "write" the entry
                 if (c == '\n' || c == C('D') || cons.e - cons.r == INPUT_BUF_SIZE) {
                     cons.w = cons.e;
-                    acquire();
                     wakeup(&cons);
-                    release();
                 }
             }
             break;
