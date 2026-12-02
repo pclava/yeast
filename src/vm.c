@@ -82,72 +82,23 @@ void vm_copy(struct proc *old, struct proc *new) {
 
     const struct page_table *pt_old = &page_tables[asid_old];
 
-    unsigned int to_copy = old->pages;  // Number of pages used by old process that still need to be copied
+    unsigned int to_copy = old->pages;
 
-    // Copy text segment
-    const uint32_t *p = &pt_old->pages[UTEXT0 >> PAGE_OFFSET]; // start at first page of text segment
-    struct PTE pte_old;
-    pte_decode(&pte_old, *p);
+    for (uint32_t vpn = 0; vpn < PAGE_COUNT; vpn++) {
+        uint32_t pte = pt_old->pages[vpn];
 
-    int i = 0;
-    acquire();
-    while (pte_old.valid && to_copy) {
-        // Allocate new page
+        struct PTE pte_old;
+        pte_decode(&pte_old, pte);
+        if (!pte_old.valid) continue;
+
+        // Allocate new page and copy
         struct PTE pte_new;
-        alloc_page(&pte_new, asid_new, UTEXT0+(PAGE_SIZE*i));
-
-        // Copy page contents
+        alloc_page(&pte_new, asid_new, vpn << PAGE_OFFSET);
         copy_frame(pte_old.PFN, pte_new.PFN);
-
-        // Iterate
         to_copy--;
-        i++;
-        pte_decode(&pte_old, *++p);
     }
 
-    // Copy data segment
-    p = &pt_old->pages[UDATA0 >> PAGE_OFFSET];
-    pte_decode(&pte_old, *p);
-
-    i = 0;
-    while (pte_old.valid && to_copy) {
-        // Allocate new page
-        struct PTE pte_new;
-        alloc_page(&pte_new, asid_new, UDATA0+(PAGE_SIZE*i));
-
-        // Copy page contents
-        copy_frame(pte_old.PFN, pte_new.PFN);
-
-        // Iterate
-        to_copy--;
-        i++;
-        pte_decode(&pte_old, *++p);
-    }
-
-    // Copy stack
-    p = &pt_old->pages[STACK_PG0 >> PAGE_OFFSET];
-    pte_decode(&pte_old, *p);
-
-    i = 0;
-    while (pte_old.valid && to_copy) {
-        // Allocate new page
-        struct PTE pte_new;
-        alloc_page(&pte_new, asid_new, STACK_PG0-(PAGE_SIZE*i));
-
-        // Copy page contents
-        copy_frame(pte_old.PFN, pte_new.PFN);
-
-        // Iterate
-        to_copy--;
-        i++;
-        pte_decode(&pte_old, *--p); // stack grows down!
-    }
-    release();
-
-    if (to_copy != 0) {
-        panic("vm_copy");
-    }
-
+    if (to_copy != 0) panic("vm_copy");
 }
 
 void free_pagetable(unsigned char proc) {

@@ -132,7 +132,7 @@ void first_proc(void) {
     if (p == NULL) return; // TODO
 
     // Allocate trapframe
-    p->trapframe = (struct trapframe *)(kalloc() + UMEM_ALIASDIFF);
+    p->trapframe = (struct trapframe *)KMALLOC();
     if (p->trapframe == NULL) {
         return; // TODO: could fail
     }
@@ -188,7 +188,7 @@ int kexec(char *path, int argc, char **argv) {
 
     // === Stack Arguments (part 1) ===
     // Place stack arguments into temporary buffer before we wipe the page table
-    char *buf = kalloc() + UMEM_ALIASDIFF;
+    char *buf = (char *)KMALLOC();
     char *stack_buf = buf + PAGE_SIZE;
     uint32_t n_fixed = 4+4*argc;
     uint32_t n_strings = 0;
@@ -256,6 +256,11 @@ int kexec(char *path, int argc, char **argv) {
         goto fail;
     }
 
+    // Zero out BSS region
+    void *bss_start = data + hdr.data;
+    size_t bss_size = hdr.bss;
+    memset(bss_start, 0, bss_size);
+
     iunlock(ip);
     iput(ip);
     end_op();
@@ -267,11 +272,11 @@ int kexec(char *path, int argc, char **argv) {
     // === Prepare to execute ===
     p->trapframe->pc = hdr.entry;
     p->trapframe->sp = (uint32_t) usr_start;
-    kfree(buf - UMEM_ALIASDIFF);
+    KFREE(buf);
     return 0;
 
     fail:
-    kfree(buf - UMEM_ALIASDIFF);
+    KFREE(buf);
     end_op();
     iunlock(ip);
     iput(ip);
@@ -293,7 +298,7 @@ uint32_t fork(void) {
     vm_copy(p, np);
 
     // Allocate trapframe and copy (includes PC!)
-    np->trapframe = (struct trapframe *)(kalloc() + UMEM_ALIASDIFF);
+    np->trapframe = (struct trapframe *)KMALLOC();
     if (np->trapframe == NULL) return -1; // TODO
     *(np->trapframe) = *(p->trapframe);
     // np->trapframe->pc += 4;
@@ -361,7 +366,7 @@ void exit(uint32_t code) {
 
     // Destroy process resources (note: xv6 does this when wait() is called but I don't see the point in not doing this now)
     // Trapframe
-    if (p->trapframe) kfree((void *) p->trapframe - UMEM_ALIASDIFF);
+    if (p->trapframe) KFREE(p->trapframe);
     p->trapframe = NULL;
     // Page table and physical memory
     free_pagetable(p->PID);

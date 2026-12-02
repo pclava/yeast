@@ -34,6 +34,7 @@ ks_files=(
   "$ker/file.s"
   "$ker/mof.s"
   "$ker/string.s"
+  "$ker/pipe.s"
 )
 
 ko_files=()

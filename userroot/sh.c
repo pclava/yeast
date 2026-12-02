@@ -5,22 +5,41 @@
 
 #define BIN "/"
 #define NARGS 15
-struct cmd {
+struct ecmd {
     int argc; // does not include first argument (executable name)
     char *out; // stdout redirection
     int append; // append or overwrite
     char *in; // stdin redirection
     char *command[1+NARGS+1]; // (path) (args) (NULL)
 };
+
+struct pipe {
+    struct cmd *left;
+    struct cmd *right;
+};
+
+struct cmd {
+    enum {
+        EXEC,
+        PIPE
+    } type;
+
+    union {
+        struct ecmd ecmd;
+        struct pipe pipe;
+    };
+};
+
 #define ADD_ARG(cmd, s) (cmd->command[(cmd->argc++)+1] = s)
 
-unsigned int cmdexec(struct cmd *cmd);
-unsigned int nativeexec(struct cmd *cmd);
+void runcmd(struct cmd *cmd);
+void runecmd(struct ecmd *cmd);
+unsigned int runnative(struct ecmd *cmd);
 void intro();
 void colors();
 void prompt();
 
-char special[] = "\"<>";
+char special[] = "\"<>|";
 
 // === Parser ===
 // is this way overkill? yes. but i wanted to write a parser in C because it's fun(ny)
@@ -32,45 +51,58 @@ char *  p_executable(char *st, char **cont);
 char *  p_path(char *st, char **cont);
 int     p_refuse(char st, const char *sp);
 void    p_lexeme(char *st, char **cont);
-int     p_arg(char *st, char **cont, struct cmd *cmd);
-int     p_args(char *st, char **cont, struct cmd *cmd);
+int     p_arg(char *st, char **cont, struct ecmd *cmd);
+int     p_args(char *st, char **cont, struct ecmd *cmd);
 char *  p_string(char *st, char **cont);
+struct cmd *p_cmd(char *st, char **cont);
+
+void cmd_free(struct cmd *cmd) {
+    if (cmd == NULL) return;
+
+    if (cmd->type == EXEC) {
+        free(cmd);
+        return;
+    }
+
+    if (cmd->type == PIPE) {
+        cmd_free(cmd->pipe.left);
+        cmd_free(cmd->pipe.right);
+        free(cmd);
+    }
+}
 
 int main(void) {
-
-    struct cmd command;
     char buf[128];
 
     intro();
 
     while (1) {
-        memset(&command, '\0', sizeof(struct cmd));
         prompt();
         gets(buf, sizeof(buf));
         if (*buf == '\0') continue;
         unsigned int n = strlen(buf);
         char *cont = buf;
 
-        // === Parse command ===
         p_spaces(cont, &cont);
         if (P_DONE(cont)) continue; // empty string
 
-        command.command[0] = p_executable(cont, &cont);
-        if (P_DIDFAIL(command.command[0])) continue;
-        if (P_DONE(cont)) { // no arguments
-            cmdexec(&command);
-            continue;
-        }
-
-        if (!p_args(cont, &cont, &command)) continue;
+        // === Parse command ===
+        struct cmd *command = p_cmd(cont, &cont);
+        if (command == NULL) continue;
 
         // === Execute ===
-        cmdexec(&command);
+        if (fork() == 0) {
+            runcmd(command);
+        }
+        unsigned int status;
+        wait(&status);
+
+        cmd_free(command);
     }
 }
 
 // Commands not associated with a program, executed here
-unsigned int nativeexec(struct cmd *cmd) {
+unsigned int runnative(struct ecmd *cmd) {
     char *cmdname = cmd->command[0];
     if (strcmp(cmdname, "clear") == 0) {
         if (cmd->argc != 0) goto unrecognized;
@@ -129,41 +161,110 @@ unsigned int nativeexec(struct cmd *cmd) {
     return 1;
 }
 
-unsigned int cmdexec(struct cmd *cmd) {
+void runecmd(struct ecmd *cmd) {
     char *cmdname = cmd->command[0];
-    unsigned int x = nativeexec(cmd);
-    if (x != -1) return x;
+    unsigned int x = runnative(cmd);
+    if (x != -1) {
+        exit(x);
+        return;
+    }
 
     char path[128] = BIN;
     memcpy(path+strlen(BIN), cmdname, strlen(cmdname));
 
-    int pid = fork();
-    if (pid == 0) {
-        // In case of redirection, close file descriptors and reopen as file
-        if (cmd->out) {
-            close(stdout);
-            if (cmd->append) {
-                open(cmd->out, O_CREAT | O_WRONLY | O_APPEND);
-            } else {
-                open(cmd->out, O_CREAT | O_WRONLY | O_TRUNC);
-            }
+    // In case of redirection, close file descriptors and reopen as file
+    if (cmd->out) {
+        close(stdout);
+        if (cmd->append) {
+            open(cmd->out, O_CREAT | O_WRONLY | O_APPEND);
+        } else {
+            open(cmd->out, O_CREAT | O_WRONLY | O_TRUNC);
         }
-        if (cmd->in) {
-            close(stdin);
-            if (open(cmd->in, O_RDONLY) == -1) {
-                fprintf(stderr, "sh: file %s could not be opened\n", cmd->in);
-                exit(1);
-            }
+    }
+    if (cmd->in) {
+        close(stdin);
+        if (open(cmd->in, O_RDONLY) == -1) {
+            fprintf(stderr, "sh: file %s could not be opened\n", cmd->in);
+            exit(1);
+            return;
         }
-
-        exec(path, cmd->command);
-        exit(1);
-        return 0;
     }
 
-    unsigned int status;
-    wait(&status);
-    return status;
+    exec(path, cmd->command);
+    exit(1);
+}
+
+// Called within a child fork
+void runcmd(struct cmd *cmd) {
+    int pipefd[2] = {0};
+    switch (cmd->type) {
+        case EXEC:
+            runecmd(&cmd->ecmd);
+        case PIPE:
+            pipe(pipefd);
+            // Writer
+            if (fork() == 0) {
+                close(stdout);
+                dup(pipefd[1]); // put write end in stdout
+                close(pipefd[0]); close(pipefd[1]); // close pipe fds
+                runcmd(cmd->pipe.left);
+            }
+            // Reader
+            if (fork() == 0) {
+                close(stdin);
+                dup(pipefd[0]); // put read end in stdin
+                close(pipefd[0]); dup(pipefd[1]); // close pipefds
+                runcmd(cmd->pipe.right);
+            }
+            close(pipefd[0]); dup(pipefd[1]); // close pipefds
+            wait(NULL);
+            wait(NULL);
+            break;
+        default:
+            exit(0);
+            return;
+    }
+    exit(0);
+}
+
+struct cmd *p_cmd(char *st, char **cont) {
+    struct cmd *cmd = (struct cmd *)malloc(sizeof(struct cmd));
+    if (cmd == NULL) {exit(1); return NULL;}
+    memset(cmd, 0, sizeof(struct cmd));
+    cmd->type = EXEC;
+
+    cmd->ecmd.command[0] = p_executable(st, cont);
+    if (P_DIDFAIL(cmd->ecmd.command[0])) {
+        free(cmd);
+        return NULL;
+    }
+    if (P_DONE(*cont)) { // no arguments
+        return cmd;
+    }
+
+    p_args(*cont, cont, &cmd->ecmd);
+    if (P_DONE(*cont)) {
+        return cmd;
+    }
+
+    char *s = *cont;
+    p_lexeme(s, cont);
+    if (strcmp(s, "|") == 0) {
+        struct cmd *pipecmd = (struct cmd *)malloc(sizeof(struct cmd));
+        if (pipecmd == NULL) {exit(1); return NULL;}
+        memset(pipecmd, 0, sizeof(struct cmd));
+        pipecmd->type = PIPE;
+        pipecmd->pipe.left = cmd;
+        pipecmd->pipe.right = p_cmd(*cont, cont);
+        if (P_DIDFAIL(pipecmd->pipe.right)) {
+            free(pipecmd);
+            free(cmd);
+            return NULL;
+        }
+        return pipecmd;
+    }
+
+    return NULL;
 }
 
 // Parse 0 or more spaces
@@ -210,13 +311,14 @@ void p_lexeme(char *st, char **cont) {
 }
 
 // Parse an argument
-int p_arg(char *st, char **cont, struct cmd *cmd) {
+int p_arg(char *st, char **cont, struct ecmd *cmd) {
     if (*st == '"' || *st == '\'') {
         char *a = p_string(st, cont);
         if (P_DIDFAIL(a)) return 0;
         ADD_ARG(cmd, a);
         return 1;
     }
+    if (*st == '|') return 0;
 
     p_lexeme(st, cont);
 
@@ -251,7 +353,7 @@ int p_arg(char *st, char **cont, struct cmd *cmd) {
 }
 
 // Parse everything after the executable
-int p_args(char *st, char **cont, struct cmd *cmd) {
+int p_args(char *st, char **cont, struct ecmd *cmd) {
     *cont = st;
     do {
         int res = p_arg(*cont, cont, cmd);

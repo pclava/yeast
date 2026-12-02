@@ -51,6 +51,7 @@ struct file {
 
     uint32_t offset; // file pointer (where in inode we are reading/writing)
     struct inode *ip;
+    struct pipe *pipe;
 };
 
 struct stat {

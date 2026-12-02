@@ -26,6 +26,7 @@ int unlink(const char *path);
 char *getcwd(char *buf);
 int fstat(int fd, struct stat *buf);
 int mknod(const char *path, short major);
+int pipe(int *pipefd);
 
 // === ULIB (ulib.c) ===
 char *strcpy(char *, const char *);

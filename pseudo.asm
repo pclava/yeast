@@ -29,6 +29,7 @@
 .define _SYSGETCWD      30
 .define _SYSFSTAT       31
 .define _SYSMKNOD       32
+.define _SYSPIPE        31
 
 # For debugging, prints the value of a register
 .macro peek %r %tmp

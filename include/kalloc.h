@@ -10,6 +10,10 @@
 
 
 #pragma once
+#include "memlayout.h"
+
+#define KMALLOC() (kalloc()+UMEM_ALIASDIFF)
+#define KFREE(p) ((void *)p - UMEM_ALIASDIFF)
 
 void*           kalloc(void);   // Find a free frame in physical memory
 void            kfree(void *);  // Free a frame

@@ -21,6 +21,7 @@
 #define SYS_fork        4
 #define SYS_wait        5
 #define SYS_sleep       6
+
 // File syscalls
 #define SYS_read        20
 #define SYS_write       21
@@ -35,7 +36,8 @@
 #define SYS_getcwd      30
 #define SYS_fstat       31
 #define SYS_mknod       32
-#define SYSDOMAIN       32 // largest syscall and number of syscalls
+#define SYS_pipe        33
+#define SYSDOMAIN       33 // largest syscall and number of syscalls
 
 // Execute the syscall based on the contents of the trapframe's $v0 and argument registers
 // Called by usertrap() in trap.c

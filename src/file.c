@@ -1,6 +1,7 @@
 #include "file.h"
 
 #include "log.h"
+#include "pipe.h"
 #include "printk.h"
 #include "string.h"
 
@@ -54,7 +55,11 @@ void fileclose(fileptr fp) {
         begin_op();
         iput(f.ip);
         end_op();
-    } else {
+    } else if (f.type == FD_PIPE) {
+        // If this is the write end (file is writable), we close the pipe's write end, else the pipe's read end
+        pipeclose(fp->pipe, fp->writable);
+    }
+    else {
         panic("fileclose: not implemented");
     }
 }
@@ -73,6 +78,10 @@ int fileread(fileptr fp, void *addr, size_t size) {
         if (ret > 0) fp->offset += ret;
         iunlock(fp->ip);
         return (int) ret;
+    }
+
+    if (fp->type == FD_PIPE) {
+        return piperead(fp->pipe, addr, size);
     }
 
     panic("fileread: not implemented");
@@ -95,6 +104,10 @@ int filewrite(fileptr fp, void *addr, size_t size) {
         if (ret > 0) fp->offset += ret;
         iunlock(fp->ip);
         return (int) ret;
+    }
+
+    if (fp->type == FD_PIPE) {
+        return pipewrite(fp->pipe, addr, size);
     }
 
     panic("filewrite: not implemented");

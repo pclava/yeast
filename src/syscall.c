@@ -8,6 +8,7 @@
 #include "tty.h"
 #include "fs.h"
 #include "file.h"
+#include "pipe.h"
 #include "string.h"
 
 static uint32_t argraw(const int n) {
@@ -562,6 +563,38 @@ static uint32_t sys_fstat(void) {
     return filestat(fp, buf);
 }
 
+static uint32_t sys_pipe(void) {
+    int *pipefd = (int *) argraw(0);
+
+    // Create two file pointers
+    struct file *rf;
+    struct file *wf;
+
+    if (!pipealloc(&rf, &wf)) {
+        return -1;
+    }
+
+    int readfd = fdalloc(rf);
+    if (readfd < 0) {
+        fileclose(rf);
+        fileclose(wf);
+        return -1;
+    }
+
+    int writefd = fdalloc(wf);
+    if (writefd < 0) {
+        clearfd(readfd);
+        fileclose(rf);
+        fileclose(wf);
+        return -1;
+    }
+
+    pipefd[0] = readfd;
+    pipefd[1] = writefd;
+
+    return 1;
+}
+
 static uint32_t (*syscalls[])(void) = {
     [SYS_sbrk]          = sys_sbrk,
     [SYS_exit]          = sys_exit,
@@ -583,6 +616,7 @@ static uint32_t (*syscalls[])(void) = {
     [SYS_getcwd]        = sys_getcwd,
     [SYS_fstat]         = sys_fstat,
     [SYS_mknod]         = sys_mknod,
+    [SYS_pipe]          = sys_pipe,
 };
 
 void syscall() {

@@ -140,3 +140,10 @@ mknod:
     li      $v0, _SYSMKNOD
     syscall
     jr      $ra
+
+# int pipe(int *pipefd)
+    .globl pipe
+pipe:
+    li      $v0, _SYSPIPE
+    syscall
+    jr      $ra
