@@ -35,6 +35,7 @@ ks_files=(
   "$ker/mof.s"
   "$ker/string.s"
   "$ker/pipe.s"
+  "$ker/vga.s"
 )
 
 ko_files=()
@@ -74,6 +75,7 @@ usrc_s=(
   "$usr/mkdir.s"
   "$usr/echo.s"
   "$usr/rm.s"
+  "$usr/gtest.s"
 )
 usrc_o=()
 for file in "${usrc_s[@]}"; do

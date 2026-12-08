@@ -12,7 +12,7 @@
 
 .define _SYSSBRK        1
 .define _SYSEXIT        2
-.define _SYSTERMCTL     3
+.define _SYSIOCTL       3
 .define _SYSFORK        4
 .define _SYSWAIT        5
 .define _SYSSLEEP       6

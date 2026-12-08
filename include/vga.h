@@ -9,9 +9,17 @@
 #pragma once
 #include <stdint.h>
 
-#define VGA_HEIGHT 25
-#define VGA_WIDTH 80
-#define VGA_BUFFER_SIZE (VGA_WIDTH * VGA_HEIGHT)
+#include "memlayout.h"
+
+#define VGA_TEXT_HEIGHT 25
+#define VGA_TEXT_WIDTH 80
+#define VGA_TEXT_BUFFER_SIZE (VGA_TEXT_WIDTH * VGA_TEXT_HEIGHT)
+typedef uint16_t text_ent;
+
+#define VGA_GRA_HEIGHT 200
+#define VGA_GRA_WIDTH 320
+#define VGA_GRA_BUFFER_SIZE (VGA_GRA_WIDTH * VGA_GRA_HEIGHT)
+typedef uint8_t pixel;
 
 #define ANSI_COLOR_BLACK            "\x1b[30m"
 #define ANSI_COLOR_RED              "\x1b[31m"
@@ -72,7 +80,7 @@ static inline uint8_t vga_entry_color(enum vga_color fg, enum vga_color bg)
     {return fg | bg << 4;}
 
 // Returns 2-byte vga entry with color in the upper byte and ascii code in the lower byte
-static inline uint16_t vga_entry(unsigned char uc, uint8_t color)
+static inline text_ent vga_entry(unsigned char uc, uint8_t color)
     {return (uint16_t) uc | (uint16_t) color << 8;}
 
 // Extracts the foreground from a formatted color byte
@@ -82,3 +90,9 @@ static inline enum vga_color vga_fg(uint8_t entry_color)
 // Extracts the background from a formatted color byte
 static inline enum vga_color vga_bg(uint8_t entry_color)
     {return (enum vga_color) (entry_color >> 4);}
+
+// Set display mode and clear display
+void set_displaymode(int graphics);
+
+// Get current display mode
+int get_displaymode(void);

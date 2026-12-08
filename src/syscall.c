@@ -47,9 +47,12 @@ static uint32_t sys_sbrk(void) {
     return (uint32_t) p->pbrk;
 }
 
-static uint32_t sys_termctl(void) {
-    enum termop op = (enum termop) argraw(0);
-    return term_op(op);
+static uint32_t sys_ioctl(void) {
+    enum io_op op = (enum io_op) argraw(0);
+
+    if (op <= TTY_FLUSH) return termctl(op);
+
+    return 0;
 }
 
 static uint32_t sys_fork(void) {
@@ -598,7 +601,7 @@ static uint32_t sys_pipe(void) {
 static uint32_t (*syscalls[])(void) = {
     [SYS_sbrk]          = sys_sbrk,
     [SYS_exit]          = sys_exit,
-    [SYS_termctl]       = sys_termctl,
+    [SYS_ioctl]         = sys_ioctl,
     [SYS_fork]          = sys_fork,
     [SYS_wait]          = sys_wait,
     [SYS_sleep]         = sys_sleep,

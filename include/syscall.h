@@ -17,7 +17,7 @@
 // Process syscalls
 #define SYS_sbrk        1
 #define SYS_exit        2
-#define SYS_termctl     3
+#define SYS_ioctl       3
 #define SYS_fork        4
 #define SYS_wait        5
 #define SYS_sleep       6

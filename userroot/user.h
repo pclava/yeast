@@ -7,14 +7,15 @@
 #define stderr  2
 
 // === SYSCALLS (usys.s) ===
-int fork(void);
-int write(int fd, const void *buffer, int n);
-int read(int fd, void *buffer, int n);
 char *sbrk(int n);
-void termctl(enum termop op);
 void exit(unsigned int code);
+void ioctl(enum io_op op);
+int fork(void);
 unsigned int wait(unsigned int *code);
 void sleep(unsigned int ms);
+
+int read(int fd, void *buffer, int n);
+int write(int fd, const void *buffer, int n);
 int exec(const char *path, char *argv[]);
 int link(const char *old, const char *new);
 int open(const char *path, int mode);
@@ -54,6 +55,8 @@ void free(void *);
 #define KERNEL_MSG "(" ANSI_COLOR_YELLOW KERNEL_NAME ANSI_COLOR_RESET ") "
 
 // === ANSI and VGA ===
+typedef uint8_t pixel;
+static pixel *vgafb = (pixel *)0xFFFF0000;
 #define ANSI_COLOR_BLACK            "\x1b[30m"
 #define ANSI_COLOR_RED              "\x1b[31m"
 #define ANSI_COLOR_GREEN            "\x1b[32m"
@@ -87,6 +90,6 @@ void free(void *);
 #define ANSI_BG_BRIGHT_CYAN         "\x1b[106m"
 #define ANSI_BG_BRIGHT_WHITE        "\x1b[107m"
 #define ANSI_COLOR_RESET            "\x1b[0m"
-#define VGA_HEIGHT 25
-#define VGA_WIDTH 80
-#define VGA_BUFFER_SIZE (VGA_WIDTH * VGA_HEIGHT)
+#define VGA_TEXT_HEIGHT 25
+#define VGA_TEXT_WIDTH 80
+#define VGA_TEXT_BUFFER_SIZE (VGA_TEXT_WIDTH * VGA_TEXT_HEIGHT)

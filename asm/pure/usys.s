@@ -21,10 +21,10 @@ exit:
     syscall
     jr      $ra
 
-# void termctl(enum termop op)
-    .globl  termctl
-termctl:
-    li      $v0, _SYSTERMCTL
+# void ioctl(enum io_op op)
+    .globl  ioctl
+ioctl:
+    li      $v0, _SYSIOCTL
     syscall
     jr      $ra
 

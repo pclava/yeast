@@ -22,9 +22,12 @@
 #define TERM_MAJ 1
 
 // Operations to interact with the terminal from user space using sys_termctl()
-enum termop {
-    TTY_CLEAR,  // Clears terminal, sets cursor to (0, 0)
-    TTY_FLUSH,  // Flushes input buffer
+enum io_op {
+    TTY_CLEAR,      // Clears terminal, sets cursor to (0, 0)
+    TTY_FLUSH,      // Flushes input buffer
+
+    SET_GRAPHICS,   // Set display mode to graphics
+    SET_TEXT,       // Set display mode to text
 };
 
 int term_read(char *dst, size_t n);                                 // Reads from input buffer. This puts a process to sleep until it a line is sent!
@@ -37,4 +40,4 @@ int term_write(const char* data, size_t size);                      // Prints fr
 void term_writestring(const char *data);                            // Prints from a null-terminated string
 void term_clear(uint8_t color);                                     // Fills the terminal with spaces with the given vga_entry_color. Use 0 for black-on-black
 void term_echo(uint8_t v);                                          // Takes boolean argument: disables or enables terminal echoing (when a key is pressed)
-int term_op(enum termop op);                                        // Called by sys_termctl(): executes terminal operation
+int termctl(enum io_op op);                                         // Called by sys_termctl(): executes terminal operation

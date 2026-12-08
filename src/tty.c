@@ -21,7 +21,7 @@ enum STATE {
 // Terminal state variables
 size_t term_row;    // Cursor y
 size_t term_col;    // Cursor x
-uint16_t *term_buffer = (uint16_t *)VGA_MEMORY; // Buffer location
+text_ent *term_buffer = (text_ent *)VGA_MEMORY; // Buffer location
 uint8_t term_color; // Cursor color
 enum STATE term_state;  // Modifiers
 uint32_t command;   // Active command
@@ -201,9 +201,9 @@ void term_init(void)
         cons.buf[i] = -1;
     }
 
-    for (size_t y = 0; y < VGA_HEIGHT; y++) {
-        for (size_t x = 0; x < VGA_WIDTH; x++) {
-            const size_t index = y * VGA_WIDTH + x;
+    for (size_t y = 0; y < VGA_TEXT_HEIGHT; y++) {
+        for (size_t x = 0; x < VGA_TEXT_WIDTH; x++) {
+            const size_t index = y * VGA_TEXT_WIDTH + x;
             term_buffer[index] = vga_entry(' ', 0);
         }
     }
@@ -215,7 +215,7 @@ void term_init(void)
 
 void term_putentryat(const char c, const uint8_t color, const size_t x, const size_t y)
 {
-    const size_t index = y * VGA_WIDTH + x;
+    const size_t index = y * VGA_TEXT_WIDTH + x;
     term_buffer[index] = vga_entry(c, color);
 }
 
@@ -251,11 +251,11 @@ static void read_command() {
 
 // Called when cursor reaches bottom of terminal
 static void scroll() {
-    memcpy(term_buffer, term_buffer + VGA_WIDTH, (VGA_BUFFER_SIZE - VGA_WIDTH) * sizeof(uint16_t));
+    memcpy(term_buffer, term_buffer + VGA_TEXT_WIDTH, (VGA_TEXT_BUFFER_SIZE - VGA_TEXT_WIDTH) * sizeof(text_ent));
     term_row -= 1;
     uint8_t old_colors = term_color;
     term_color = TERM_COLOR_DEF;
-    for (int i = 0; i < VGA_WIDTH; i++) {
+    for (int i = 0; i < VGA_TEXT_WIDTH; i++) {
         term_putentryat(' ', term_color, i, term_row);
     }
     term_color = old_colors;
@@ -293,7 +293,7 @@ void term_putchar(const char ch)
     switch (ch) {
         case '\n':
             term_row++;
-            if (term_row >= VGA_HEIGHT) scroll();
+            if (term_row >= VGA_TEXT_HEIGHT) scroll();
             if (doreturn) term_col = 0;
             break;
         case '\r':
@@ -323,9 +323,9 @@ void term_putchar(const char ch)
     return;
     printable:
     term_putentryat(c, term_color, term_col, term_row);
-    if (++term_col == VGA_WIDTH) {
+    if (++term_col == VGA_TEXT_WIDTH) {
         term_col = 0;
-        if (++term_row == VGA_HEIGHT) scroll();
+        if (++term_row == VGA_TEXT_HEIGHT) scroll();
     }
 }
 
@@ -342,8 +342,8 @@ void term_writestring(const char *data)
 }
 
 void term_clear(const uint8_t color) {
-    for (int y = 0; y < VGA_HEIGHT; y++) {
-        for (int x = 0; x < VGA_WIDTH; x++) {
+    for (int y = 0; y < VGA_TEXT_HEIGHT; y++) {
+        for (int x = 0; x < VGA_TEXT_WIDTH; x++) {
             term_putentryat(' ', color, x, y);
         }
     }
@@ -360,7 +360,7 @@ static void term_flush(void) {
 }
 
 // Terminal operation. Performed through termctl() syscall
-int term_op(enum termop op) {
+int termctl(enum io_op op) {
     switch (op) {
         case TTY_CLEAR:
             term_clear(0);

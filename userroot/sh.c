@@ -106,13 +106,7 @@ unsigned int runnative(struct ecmd *cmd) {
     char *cmdname = cmd->command[0];
     if (strcmp(cmdname, "clear") == 0) {
         if (cmd->argc != 0) goto unrecognized;
-        termctl(TTY_CLEAR);
-        return 0;
-    }
-
-    if (strcmp(cmdname, "exit") == 0) {
-        if (cmd->argc != 0) goto unrecognized;
-        exit(0);
+        ioctl(TTY_CLEAR);
         return 0;
     }
 
@@ -145,13 +139,6 @@ unsigned int runnative(struct ecmd *cmd) {
         char buf[128];
         getcwd(buf);
         printf("%s\n\r", buf);
-        return 0;
-    }
-
-    if (strcmp(cmdname, "test") == 0) {
-        for (int i = 0; i < cmd->argc; i++) {
-            printf("%s\n", cmd->command[i+1]);
-        }
         return 0;
     }
 
@@ -388,7 +375,7 @@ void intro() {
     printf(ANSI_COLOR_BRIGHT_WHITE ANSI_BG_BLACK);
     printf(" welcome to " ANSI_COLOR_YELLOW "yeast ");
     printf(ANSI_COLOR_BLACK ANSI_BG_YELLOW);
-    for (int i = 49; i < VGA_WIDTH; i++) {
+    for (int i = 49; i < VGA_TEXT_WIDTH; i++) {
         printf(" ");
     }
     printf(ANSI_COLOR_RESET "\n\r");

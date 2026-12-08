@@ -33,7 +33,8 @@
 
 /* === MMIO @ 0xFFFF0000 === */
 #define VGA_MEMORY      0xFFFF0000
-#define KEY_REG         0xFFFFFA00  // Single byte! Scancodes get sent here on key interrupt
+#define KEY_REG         0xFFFFFA00  // Single byte: scancodes get sent here on key interrupt
+#define DISPL_CTL       0xFFFFFA01  // Single byte: 1 for graphics mode, 0 for text mode (starts at 0)
 #define DSK_SECT        0xFFFFFA04
 #define DSK_ADDR        0xFFFFFA08
 #define DSK_CTRL        0xFFFFFA0c
