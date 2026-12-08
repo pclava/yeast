@@ -91,6 +91,7 @@ int main(void) {
         if (command == NULL) continue;
 
         // === Execute ===
+        if (runnative(&command->ecmd) != -1) continue;
         if (fork() == 0) {
             runcmd(command);
         }
@@ -104,6 +105,12 @@ int main(void) {
 // Commands not associated with a program, executed here
 unsigned int runnative(struct ecmd *cmd) {
     char *cmdname = cmd->command[0];
+    if (strcmp(cmdname, "exit") == 0) {
+        if (cmd->argc != 0) goto unrecognized;
+        exit(0);
+        return 0;
+    }
+
     if (strcmp(cmdname, "clear") == 0) {
         if (cmd->argc != 0) goto unrecognized;
         ioctl(TTY_CLEAR);
@@ -150,11 +157,6 @@ unsigned int runnative(struct ecmd *cmd) {
 
 void runecmd(struct ecmd *cmd) {
     char *cmdname = cmd->command[0];
-    unsigned int x = runnative(cmd);
-    if (x != -1) {
-        exit(x);
-        return;
-    }
 
     char path[128] = BIN;
     memcpy(path+strlen(BIN), cmdname, strlen(cmdname));
